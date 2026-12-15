@@ -1,6 +1,7 @@
 import type { AppWorkspace } from './types';
 
-export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:5199').replace(/\/$/, '');
+// Keep browser traffic on the Vite origin; vite.config.ts proxies API and SignalR paths to ASP.NET.
+export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || window.location.origin).replace(/\/$/, '');
 export const GOOGLE_CLIENT_ID = (import.meta.env.VITE_GOOGLE_CLIENT_ID || '').trim();
 export const EMPTY_STATE: AppWorkspace = {
   users: [], experts: [], consultations: [], messages: [],

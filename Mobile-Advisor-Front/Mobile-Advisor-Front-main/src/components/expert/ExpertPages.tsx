@@ -25,7 +25,7 @@ export function ExpertProfile({ form, setForm, onSubmit, saving }) {
   );
 }
 
-export function Messages({ consultations, messages, selected, session, text, setText, onSelect, onSubmit, onPay, onCancelChat, onEndChat, onRefresh, onNew, onRealtimeMessage }) {
+export function Messages({ consultations, messages, selected, session, text, setText, onSelect, onSubmit, onPay, onEndChat, onRefresh, onNew, onRealtimeMessage }) {
   const chatReadable = canReadConsultationChat(selected);
   const conversationOpen = canSendConsultationChat(selected);
   const thread = selected && chatReadable
