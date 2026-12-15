@@ -13,6 +13,8 @@
 
 تُرسل الواجهة طلباتها إلى المسار `/api/v1/app`، بينما توجد واجهات مستقلة مثل `/api/v1/experts` و`/api/v1/payments`. يستخدم الخادم SQL Server. عند بدء الخادم، يطبّق migrations تلقائيًا ويضيف الأدوار والحسابات والبيانات التجريبية إذا لم تكن موجودة. تُحفظ الملفات المرفوعة محليًا تحت `Mobile-Advisor-back/WebApplicationIdentity/App_Data`.
 
+تعمل الواجهة على `http://localhost:5173`، ويمرّر Vite طلبات `/api` و`/hubs` و`/scalar` و`/openapi` إلى API الداخلي على `http://localhost:5199`. لذلك يستخدم المتصفح والمنفذ العام رابطًا واحدًا هو `5173`.
+
 ## المتطلبات
 
 - .NET SDK `11.0.100` أو أحدث من سلسلة .NET 11.
@@ -23,16 +25,15 @@
 
 ## الإعداد لأول مرة
 
-نفّذ الأوامر التالية عند الحاجة من مجلد المشروع الرئيسي في PowerShell. إعدادات Development تتضمن connection string افتراضيًا لـ SQL Server LocalDB ومفتاح JWT للاستخدام المحلي فقط؛ يمكن تشغيل المشروع بهذه القيم بعد تثبيت LocalDB، أو استبدالها بالقيم المناسبة لبيئتك.
+نفّذ الأمر التالي مرة واحدة عند الحاجة من مجلد المشروع الرئيسي في PowerShell. إعداد التشغيل الحالي يستخدم نسخة SQL Server المحلية الافتراضية (`.`):
 
 ```powershell
 $backendProject = ".\Mobile-Advisor-back\WebApplicationIdentity\WebApplicationIdentity.csproj"
 
-dotnet user-secrets set "ConnectionStrings:cs" "Server=(localdb)\MSSQLLocalDB;Database=MobileAdvisorDb;Trusted_Connection=True;MultipleActiveResultSets=True;TrustServerCertificate=True" --project $backendProject
-dotnet user-secrets set "JwtSettings:SecretKey" "<ضع هنا سرًا عشوائيًا بطول 32 بايت على الأقل>" --project $backendProject
+dotnet user-secrets set "ConnectionStrings:cs" "Server=.;Database=MobileAdvisorDb;Trusted_Connection=True;MultipleActiveResultSets=True;TrustServerCertificate=True" --project $backendProject
 ```
 
-خزّن connection strings الإنتاجية ومفاتيح Paymob وأي مفاتيح حقيقية عبر .NET User Secrets أو مدير أسرار بيئة النشر، ولا ترفعها إلى Git. مفتاح JWT في إعدادات Development قيمة معلنة للتطوير المحلي فقط؛ لا تشغّل هذه الإعدادات على خدمة عامة أو بيئة إنتاج.
+مفتاح JWT المحلي الحالي في `Mobile-Advisor-back/WebApplicationIdentity/appsettings.Development.json` باقٍ كما هو؛ لا تضبط `JwtSettings:SecretKey` في User Secrets أو متغيرات البيئة كيلا تستبدله دون قصد. خزّن مفاتيح Paymob وأي أسرار إنتاج عبر .NET User Secrets أو مدير أسرار بيئة النشر، ولا ترفع الأسرار إلى Git. مفتاح التطوير المحلي مخصص لهذا الجهاز فقط، ولا تستخدمه في بيئة عامة أو إنتاج.
 
 ### إعداد Paymob
 
@@ -47,20 +48,24 @@ dotnet user-secrets set "PaymobSettings:NotificationUrl" "https://<NGROK_HOST>/a
 dotnet user-secrets set "PaymobSettings:RedirectionUrl" "http://localhost:5173/home" --project $backendProject
 ```
 
-`BaseUrl` و`IframeBaseUrl` لهما قيم تطوير افتراضية في إعدادات الخادم. يمكن تغييرهما من User Secrets إذا زوّدك Paymob بعناوين مختلفة. تسجيل الدخول بواسطة Google اختياري؛ عند استخدامه اضبط `Google:ClientId` على الخادم و`VITE_GOOGLE_CLIENT_ID` للواجهة.
+`BaseUrl` و`IframeBaseUrl` لهما قيم تطوير افتراضية في إعدادات الخادم. يمكن تغييرهما من User Secrets إذا زوّدك Paymob بعناوين مختلفة.
+
+### إعداد Google login
+
+Google Client ID الحالي محفوظ في `Mobile-Advisor-Front/Mobile-Advisor-Front-main/.env` و`Google:ClientId` في إعدادات الخادم. حافظ على تطابق القيمتين عند تغييرهما. قيمة Client ID عامة؛ لا تضع مفتاح JWT أو أي سر OAuth في `.env` أو الواجهة. أضف `http://localhost:5173` إلى Authorized JavaScript origins في Google Cloud Console. إذا استخدمت تسجيل Google عبر ngrok، أضف أصل HTTPS الذي يعطيه ngrok أيضًا.
 
 ## تشغيل المشروع
 
 ### تشغيل API
 
-من مجلد المشروع الرئيسي:
+من مجلد المشروع الرئيسي بعد ضبط connection string مرة واحدة كما في قسم الإعداد الأول:
 
 ```powershell
 $backendProject = ".\Mobile-Advisor-back\WebApplicationIdentity\WebApplicationIdentity.csproj"
 dotnet run --project $backendProject --launch-profile http
 ```
 
-يستمع ملف launch profile عادةً على `http://localhost:5199`. عند التشغيل الأول، يحتاج الخادم إلى SQL Server متاح كي يطبّق migrations ويزرع البيانات.
+يستمع API داخليًا على `http://localhost:5199`. عند التشغيل الأول، يحتاج الخادم إلى SQL Server متاح كي يطبّق migrations ويزرع البيانات.
 
 ### تشغيل الواجهة
 
@@ -68,19 +73,15 @@ dotnet run --project $backendProject --launch-profile http
 
 ```powershell
 cd .\Mobile-Advisor-Front\Mobile-Advisor-Front-main
-Copy-Item .env.example .env.local
 npm ci
 npm run dev
 ```
 
-تحقق من أن `.env.local` يحتوي على عنوان API الصحيح:
+ملف `.env` الجاهز يضبط Google Client ID ويترك `VITE_API_BASE_URL` فارغًا حتى تستخدم الواجهة نفس أصلها ويحوّل Vite الطلبات إلى API على `5199`. افتح:
 
-```dotenv
-VITE_API_BASE_URL=http://localhost:5199
-VITE_GOOGLE_CLIENT_ID=
-```
+`http://localhost:5173`
 
-افتح `http://localhost:5173`. أعد تشغيل Vite بعد تعديل `.env.local`.
+أعد تشغيل Vite بعد تعديل `.env`.
 
 ### حسابات البيانات التجريبية
 
@@ -96,12 +97,12 @@ VITE_GOOGLE_CLIENT_ID=
 
 ## التحقق من التشغيل
 
-بعد تشغيل الخادمين، افتح الواجهة وتحقق من صفحة توثيق الـ API ونقطة فحص webhook:
+بعد تشغيل الخادمين، افتح الواجهة وتحقق من صفحة توثيق الـ API ونقطة فحص webhook عبر نفس المنفذ:
 
 - الواجهة: `http://localhost:5173`
-- Scalar: `http://localhost:5199/scalar/v1`
-- OpenAPI: `http://localhost:5199/openapi/v1.json`
-- فحص webhook: `http://localhost:5199/api/v1/payments/webhook` — يعيد `available: true` إذا وصل الطلب إلى API.
+- Scalar: `http://localhost:5173/scalar/v1`
+- OpenAPI: `http://localhost:5173/openapi/v1.json`
+- فحص webhook: `http://localhost:5173/api/v1/payments/webhook` — يعيد `available: true` إذا وصل الطلب إلى API.
 
 أوامر فحص البناء:
 
@@ -115,34 +116,36 @@ npm run build
 
 ## استقبال callbacks عبر ngrok
 
-يحتاج Paymob إلى عنوان عام يستطيع الوصول إليه لإرسال نتيجة الدفع إلى webhook المحلي. اترك API يعمل على المنفذ `5199`، ثم شغّل ngrok في نافذة مستقلة:
+يحتاج Paymob إلى عنوان عام يستطيع الوصول إليه لإرسال نتيجة الدفع إلى webhook المحلي. استخدم ngrok على منفذ الواجهة `5173`؛ سيمرّر Vite طلب webhook إلى API الداخلي على `5199`، فيبقى التطبيق والـcallback على مدخل عام واحد:
 
 ```powershell
 ngrok config add-authtoken "<NGROK_AUTHTOKEN>"  # مرة واحدة لكل جهاز
 ngrok config check
-ngrok http 5199
+ngrok http 5173
 ```
 
-انسخ عنوان HTTPS الذي يعرضه ngrok، ثم حدّث `NotificationUrl` ليطابقه. أبقِ بقية المسار `/api/v1/payments/webhook` كما هو:
+يعرض ngrok عنوان HTTPS مثل `https://<NGROK_HOST>` على المنفذ القياسي `443`؛ لا تضف `:5199` إلى الرابط العام. عنوان التطبيق المتوقع محليًا هو `http://localhost:5173`، وعنوان callback العام هو `https://<NGROK_HOST>/api/v1/payments/webhook`. حدّث `NotificationUrl` و`RedirectionUrl` باستخدام عنوان ngrok الحالي:
 
 ```powershell
-$hookUrl = "https://<عنوان-ngrok-الحالي>/api/v1/payments/webhook"
+$publicUrl = "https://<NGROK_HOST>"
+$hookUrl = "$publicUrl/api/v1/payments/webhook"
 dotnet user-secrets set "PaymobSettings:NotificationUrl" $hookUrl --project $backendProject
+dotnet user-secrets set "PaymobSettings:RedirectionUrl" "$publicUrl/home" --project $backendProject
 ```
 
-أعد تشغيل API بعد تغيير الإعداد. عنوان ngrok المجاني قد يتغير عند إعادة تشغيل النفق؛ حدّث `NotificationUrl` كل مرة يتغير فيها العنوان. أرسل callback URL نفسه إلى إعداد callback الخاص ببوابة Paymob إذا كان إعداد حسابك يتطلب تسجيله في لوحة التحكم.
+أعد تشغيل API بعد تغيير الإعداد. عنوان ngrok المجاني قد يتغير عند إعادة تشغيل النفق؛ حدّث الرابطين كل مرة يتغير فيها العنوان. أرسل callback URL نفسه إلى إعداد callback الخاص ببوابة Paymob إذا كان إعداد حسابك يتطلب تسجيله في لوحة التحكم.
 
 تحقق من النفق بهذه الخطوات:
 
 1. قد يعرض ngrok المجاني صفحة تحذير عند فتح الرابط في المتصفح. افحص API من PowerShell مع header تجاوز التحذير:
 
    ```powershell
-   $hookUrl = "https://<عنوان-ngrok-الحالي>/api/v1/payments/webhook"
+   $hookUrl = "https://<NGROK_HOST>/api/v1/payments/webhook"
    Invoke-RestMethod -Uri $hookUrl -Headers @{"ngrok-skip-browser-warning"="1"}
    ```
 
    يجب أن يعيد الرد `available: true`. تحذير ngrok خاص بطلبات GET القادمة من متصفح؛ callbacks التي يرسلها Paymob من خوادمه لا تمر بصفحة التحذير. راجع [شرح ngrok للتحذير](https://ngrok.com/docs/faq/browser-warning).
-2. افتح لوحة فحص الطلبات المحلية على `http://localhost:4040`، ثم تأكد من وصول الطلبات وتحويلها إلى المنفذ المحلي `5199`.
+2. افتح لوحة فحص الطلبات المحلية على `http://localhost:4040`، ثم تأكد من وصول الطلبات وتحويلها إلى Vite على المنفذ المحلي `5173`، ومنه إلى API على `5199`.
 3. يمكن فحص حالة النفق والطلبات باستخدام واجهة ngrok المحلية على `http://127.0.0.1:4040/api`.
 
 رد فحص الصحة يثبت أن المسار العام يصل إلى التطبيق، لكنه لا يثبت وحده صحة HMAC أو إتمام عملية دفع.
@@ -164,7 +167,7 @@ dotnet user-secrets set "PaymobSettings:NotificationUrl" $hookUrl --project $bac
 ## ملاحظات وحل مشاكل شائعة
 
 - **فشل بدء API أو migrations:** تأكد من تشغيل SQL Server ومن صحة `ConnectionStrings:cs`، ثم أعد تشغيل API. يتوقف التطبيق عند فشل اتصال قاعدة البيانات.
-- **المنفذ 5199 مستخدم:** أوقف نسخة API التي تستمع عليه أو اختر منفذًا آخر وحدّث `VITE_API_BASE_URL` وعناوين CORS و`NotificationUrl`.
+- **منفذ 5173 مستخدم:** أوقف نسخة Vite التي تستمع عليه. إذا غيّرت منفذ الواجهة، حدّث إعداد Vite وAuthorized JavaScript origins في Google و`NotificationUrl` العام. منفذ API الداخلي الافتراضي هو `5199`.
 - **طلبات المتصفح محجوبة:** الإعداد الافتراضي يسمح بـ `http://localhost:5173` و`http://127.0.0.1:5173`. أضف عنوان الواجهة الجديد إلى `Cors:AllowedOrigins` على الخادم.
 - **Google Sign-In لا يعمل:** يلزم ضبط `Google:ClientId` على الخادم و`VITE_GOOGLE_CLIENT_ID` في الواجهة. باقي تسجيل الدخول بالبريد وكلمة المرور لا يحتاج Google.
 - **Paymob لا يرسل callback:** تحقق من أن ngrok ما زال يعمل، وأن `NotificationUrl` يحمل عنوان النفق الحالي والمسار الصحيح، وافحص الطلب في لوحة ngrok وHMAC secret وintegration ID.
