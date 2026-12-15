@@ -23,7 +23,7 @@
 
 ## الإعداد لأول مرة
 
-نفّذ الأوامر التالية من مجلد المشروع الرئيسي في PowerShell. غيّر سلسلة الاتصال إذا كان SQL Server لديك على instance مختلفة:
+نفّذ الأوامر التالية عند الحاجة من مجلد المشروع الرئيسي في PowerShell. إعدادات Development تتضمن connection string افتراضيًا لـ SQL Server LocalDB ومفتاح JWT للاستخدام المحلي فقط؛ يمكن تشغيل المشروع بهذه القيم بعد تثبيت LocalDB، أو استبدالها بالقيم المناسبة لبيئتك.
 
 ```powershell
 $backendProject = ".\Mobile-Advisor-back\WebApplicationIdentity\WebApplicationIdentity.csproj"
@@ -32,7 +32,7 @@ dotnet user-secrets set "ConnectionStrings:cs" "Server=(localdb)\MSSQLLocalDB;Da
 dotnet user-secrets set "JwtSettings:SecretKey" "<ضع هنا سرًا عشوائيًا بطول 32 بايت على الأقل>" --project $backendProject
 ```
 
-تُحفظ هذه القيم على جهاز المطوّر عبر .NET User Secrets، ولا تضعها في `appsettings.json` أو Git. يمكن استخدام connection string مثل `Server=localhost;Database=MobileAdvisorDb;Trusted_Connection=True;MultipleActiveResultSets=True;TrustServerCertificate=True` بدل LocalDB عند استخدام SQL Server محلي.
+خزّن connection strings الإنتاجية ومفاتيح Paymob وأي مفاتيح حقيقية عبر .NET User Secrets أو مدير أسرار بيئة النشر، ولا ترفعها إلى Git. مفتاح JWT في إعدادات Development قيمة معلنة للتطوير المحلي فقط؛ لا تشغّل هذه الإعدادات على خدمة عامة أو بيئة إنتاج.
 
 ### إعداد Paymob
 
