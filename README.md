@@ -134,7 +134,14 @@ dotnet user-secrets set "PaymobSettings:NotificationUrl" $hookUrl --project $bac
 
 تحقق من النفق بهذه الخطوات:
 
-1. افتح `https://<عنوان-ngrok-الحالي>/api/v1/payments/webhook`؛ يجب أن يظهر رد فحص الصحة من API.
+1. قد يعرض ngrok المجاني صفحة تحذير عند فتح الرابط في المتصفح. افحص API من PowerShell مع header تجاوز التحذير:
+
+   ```powershell
+   $hookUrl = "https://<عنوان-ngrok-الحالي>/api/v1/payments/webhook"
+   Invoke-RestMethod -Uri $hookUrl -Headers @{"ngrok-skip-browser-warning"="1"}
+   ```
+
+   يجب أن يعيد الرد `available: true`. تحذير ngrok خاص بطلبات GET القادمة من متصفح؛ callbacks التي يرسلها Paymob من خوادمه لا تمر بصفحة التحذير. راجع [شرح ngrok للتحذير](https://ngrok.com/docs/faq/browser-warning).
 2. افتح لوحة فحص الطلبات المحلية على `http://localhost:4040`، ثم تأكد من وصول الطلبات وتحويلها إلى المنفذ المحلي `5199`.
 3. يمكن فحص حالة النفق والطلبات باستخدام واجهة ngrok المحلية على `http://127.0.0.1:4040/api`.
 
